@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Lost &amp; Found Detective — AI-Powered Item Recovery{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="hero-heading">
+  <p class="eyebrow">Autonomous Recovery Workflow</p>
+  <h1 id="hero-heading">Reunite lost items with their rightful owners.</h1>
+  <p class="lead">
+    Report a lost or found item with photos, location, and time. Our AI pipeline matches
+    candidates across visual details, verifies ownership through private questions, and
+    coordinates safe recovery.
+  </p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/healthz">Check Service Status</a>
+  </div>
+</section>
+
+<section class="steps-section" aria-labelledby="how-it-works">
+  <h2 id="how-it-works">How the agentic pipeline works</h2>
+  <ol class="steps-list">
+    <li>
+      <strong>1. Multimodal Intake</strong>
+      <p>Extracts visual attributes, color, brand, and embeddings while protecting sensitive details.</p>
+    </li>
+    <li>
+      <strong>2. Two-Stage Matching</strong>
+      <p>Filters by time, distance, and embeddings, then compares top candidates with Gemini Vision.</p>
+    </li>
+    <li>
+      <strong>3. Ownership Verification &amp; Handover</strong>
+      <p>Generates 3 private verification questions before unlocking photos and coordinating handover.</p>
+    </li>
+  </ol>
+</section>
+{% endblock %}

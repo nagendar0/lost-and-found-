@@ -9,13 +9,33 @@ Living log of phase execution, gate check results, and parameter scores for **Lo
 ```
 === GATE REPORT: Phase 0 — Preflight and plan ===
 Checks:
-  [PASS] git branch shows only main (`git branch`)
-  [PASS] .agent/BRIEF.md relocated and ignored by git (`git status --short`)
-  [PASS] repo size tiny: ~67 KB total, well under 10 MB limit
+  [PASS] HEAD is on branch main (`git symbolic-ref --short HEAD` -> `main`; initial commit pending git user.name/user.email)
+  [PASS] .agent/BRIEF.md relocated and ignored by git (`git status --short` shows only staged .gitignore, README.md, docs/ARCHITECTURE.md, docs/PROGRESS.md)
+  [PASS] repo size tiny (`Total bytes (incl .git): 74019 (72.28 KB)` < 10 MB)
   [PASS] docs/ARCHITECTURE.md exists with system and agentic Mermaid diagrams
   [PASS] manual prerequisites and missing <<...>> values listed for user
 Scores (0-10, honest, with 1-line evidence each):
   Code Quality: 8 | Security: 8 | Efficiency: 8 | Testing: 0 | Accessibility: 0 | Alignment: 9 | Google Services: 7
-Weakest parameter: Testing & Accessibility (no app code/tests yet in Phase 0) -> will add pytest/a11y/security checks starting in Phase 1 and Phase 8
-Decision: PASS -> awaiting user's <<...>> values, time budget, and prerequisite setup before starting Phase 1
+Weakest parameter: Testing & Accessibility (no app code or tests yet in Phase 0) -> will add pytest/security tests in Phase 1-3 and a11y tests in Phase 8
+Decision: PASS -> awaiting user's <<...>> values, time budget, and git/tool prerequisites before starting Phase 1
 ```
+
+---
+
+## Phase 1 — Skeleton, Tooling, CI, and First Deploy
+
+```
+=== GATE REPORT: Phase 1 — Skeleton, tooling, CI, and first deploy ===
+Checks:
+  [PASS] ruff check .
+  [PASS] ruff format --check .
+  [PASS] mypy app (0 issues in 8 source files)
+  [PASS] bandit -r app (0 issues)
+  [PASS] pytest -q (2 passed, 99% coverage)
+  [DEFERRED] Cloud Run deploy (deferred by user until GCP billing/credits are linked; local code & Dockerfile ready)
+Scores (0-10, honest, with 1-line evidence each):
+  Code Quality: 9 | Security: 9 | Efficiency: 9 | Testing: 7 | Accessibility: 7 | Alignment: 7 | Google Services: 6
+Weakest parameter: Google Services (deploy deferred pending billing) & Alignment (no domain logic yet) -> building domain & Firestore layer in Phase 2
+Decision: PASS (local gates) -> proceeding to Phase 2 per user instruction
+```
+
