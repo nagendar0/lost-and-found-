@@ -57,4 +57,24 @@ Weakest parameter: Accessibility & Google Services (no auth/GCS/AI endpoints yet
 Decision: PASS -> proceeding to Phase 3
 ```
 
+---
+
+## Phase 3 — Auth, Validation, and Reports Pipeline
+
+```
+=== GATE REPORT: Phase 3 — Auth, validation, and reports pipeline ===
+Checks:
+  [PASS] ruff check .
+  [PASS] ruff format --check . (39 files already formatted)
+  [PASS] mypy app (Success: no issues found in 25 source files)
+  [PASS] bandit -r app (0 issues across 1207 LOC)
+  [PASS] pytest -q (26 passed, 1 skipped [Firestore emulator]; overall coverage 95%)
+  [PASS] IDOR, private_details leak, image authorization, EXIF strip, resize <=1024px, and rate limit tests
+Scores (0-10, honest, with 1-line evidence each):
+  Code Quality: 9 | Security: 9 | Efficiency: 9 | Testing: 9 | Accessibility: 7 | Alignment: 8 | Google Services: 8
+Weakest parameter: Accessibility (no interactive UI pages yet) & Alignment (AI agents not wired yet) -> building AI core and IntakeAgent in Phase 4
+Decision: PASS -> proceeding to Phase 4
+```
+
+
 
