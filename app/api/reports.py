@@ -7,9 +7,9 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, ValidationError
 
-from app.deps import get_current_user, get_rate_limiter, get_repo, get_storage
+from app.deps import get_current_user, get_rate_limiter, get_repo, get_storage, get_task_queue
 from app.domain.enums import ItemCategory, MatchStatus, ReportStatus, ReportType
-from app.domain.models import Location, PublicReportView, Report
+from app.domain.models import AgentRun, Location, PublicReportView, Report
 from app.infra.images import (
     MAX_IMAGE_BYTES,
     MAX_IMAGES_PER_REPORT,
@@ -17,6 +17,7 @@ from app.infra.images import (
 )
 from app.infra.repository import Repository
 from app.infra.storage import ImageStorage
+from app.infra.task_queue import TaskQueue
 from app.security.auth import AuthenticatedUser
 from app.security.limiter import InMemoryRateLimiter
 from app.security.validation import ReportCreatePayload
@@ -88,6 +89,7 @@ async def create_report(
     repo: Repository = Depends(get_repo),
     storage: ImageStorage = Depends(get_storage),
     limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
+    task_queue: TaskQueue = Depends(get_task_queue),
 ) -> ReportCreatedResponse:
     """Create a lost or found report with sanitized images."""
     limiter.check_and_consume(user.uid, "report")
@@ -140,6 +142,7 @@ async def create_report(
         private_details=payload.private_details,
     )
     await repo.save_report(report)
+    await task_queue.enqueue_process_report(report.id)
     return ReportCreatedResponse(id=report.id, status=report.status)
 
 
@@ -205,3 +208,18 @@ async def get_report_image(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image blob not found")
 
     return Response(content=data, media_type="image/jpeg")
+
+
+@router.get("/{report_id}/agent-activity", response_model=list[AgentRun])
+async def get_agent_activity(
+    report_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo: Repository = Depends(get_repo),
+) -> list[AgentRun]:
+    """Return autonomous pipeline execution logs for the report owner."""
+    report = await repo.get_report(report_id)
+    if report is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+    if report.owner_uid != user.uid:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not report owner")
+    return await repo.list_agent_runs_for_report(report_id)

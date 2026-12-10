@@ -8,6 +8,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.main import create_app
 from app.security.auth import FakeTokenVerifier
+from app.security.oidc import FakeOIDCVerifier
 
 
 @pytest.fixture
@@ -18,6 +19,7 @@ def app_instance() -> FastAPI:
     verifier.register("token-user-a", "user_a", "a@example.com")
     verifier.register("token-user-b", "user_b", "b@example.com")
     application.state.token_verifier = verifier
+    application.state.oidc_verifier = FakeOIDCVerifier("valid-oidc-token")
     return application
 
 
