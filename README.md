@@ -1,6 +1,6 @@
 # Lost & Found Detective
 
-AI-powered Lost & Found platform (`PromptWars × NIAT_KKH`) built on Google Cloud Run, Firestore, Cloud Storage, Cloud Tasks, Vertex AI Gemini, and Firebase Authentication.
+AI-powered Lost & Found platform (`PromptWars × NIAT_KKH`) built on **Google Cloud Run**, **Firestore**, **Cloud Storage**, **Cloud Tasks**, **Vertex AI Gemini**, and **Firebase Authentication**.
 
 ## Chosen Vertical
 
@@ -16,8 +16,11 @@ The platform uses a **ports-and-adapters** architecture with **5 deterministic a
 
 1. **Multimodal Intake (`IntakeAgent`):** Extracts a structured `ItemProfile` (category, colors, brand, material, distinctive marks, visible text, sensitive-info flag) and a semantic vector embedding from uploaded photos and text, caching both in Firestore.
 2. **Two-Stage Matching (`MatcherAgent`):**
-   - *Stage 1 (zero LLM vision cost):* Filters open opposite-type reports within a plausible time window (`-1 day` to `+30 days`) and `25 km` haversine radius, then computes `0.40 × embedding_cosine + 0.25 × attribute_overlap + 0.20 × geo_proximity + 0.15 × time_proximity`.
-   - *Stage 2 (vision comparison):* Sends only the **top 3** Stage 1 candidates to Gemini Vision (`same_item_probability`), computing `final_score = 0.50 × stage1 + 0.50 × same_item_probability`. Scores `>= 0.65` create a deterministic `<lost_id>_<found_id>` match (`create_if_absent`).
+   - *Stage 1 (zero LLM vision cost):* Filters open opposite-type reports within a plausible time window (`-1 day` to `+30 days`) and `25 km` haversine radius, then computes:
+     `0.40 * embedding_cosine + 0.25 * attribute_overlap + 0.20 * geo_proximity + 0.15 * time_proximity`
+   - *Stage 2 (vision comparison):* Sends only the **top 3** Stage 1 candidates to Gemini Vision (`same_item_probability`), computing:
+     `final_score = 0.50 * stage1 + 0.50 * same_item_probability`
+     Scores `>= 0.65` create a deterministic `<lost_id>_<found_id>` match (`create_if_absent`).
 3. **Ownership Verification (`VerifierAgent`):** Generates 3 questions from the finder's hidden `private_details` and judges owner answers in a **separate** schema-constrained LLM call. Passes if `>= 2/3` correct and `confidence >= 0.70`; locks after 3 failed attempts.
 4. **Notifications (`NotifierAgent`):** Dispatches idempotent in-app notifications (`InAppChannel`) and structured log-email stubs (`LogEmailChannel`) on match proposals, verdicts, handover updates, and recovery.
 5. **Recovery State Machine (`RecoveryCoordinator`):** Enforces valid transitions (`proposed -> verifying -> verified -> handover_proposed -> handover_confirmed -> recovered`) and closes both reports upon recovery.
@@ -28,14 +31,6 @@ The platform uses a **ports-and-adapters** architecture with **5 deterministic a
 2. `POST /api/reports` returns `202 Accepted` and enqueues `process-report-<id>` to Cloud Tasks, which calls the OIDC-verified worker `POST /internal/tasks/process-report`.
 3. When a match is proposed, both users receive a notification. Found item photos remain **locked** until the lost reporter passes the 3-question ownership verification on `/matches/{id}`.
 4. Once verified, photos unlock via authorized streaming (`GET /api/reports/{id}/images/{n}`), the finder proposes a handover place/time, the owner confirms, and marking **Recovered** closes both reports.
-
-## Assumptions Made
-
-- **Time & Geo Bounds:** Found items are assumed to be reported within `-1 day` to `+30 days` of the lost timestamp and within `25 km` (`MAX_DISTANCE_KM`).
-- **Verification Thresholds:** Ownership passes at `>= 2/3` correct answers with `>= 0.70` judge confidence; matches lock permanently after `3` failed attempts to prevent brute-forcing.
-- **Image Limits:** Maximum `3` images per report, `<= 5 MB` per upload, `JPEG`/`PNG`/`WEBP` only; all images are re-encoded to `<= 1024 px` JPEG with EXIF stripped.
-- **Per-Instance Rate Limiter:** Daily quotas (`10` reports/day, `20` verifications/day) are enforced in-memory per Cloud Run instance; multi-instance strict enforcement would use a shared Firestore counter.
-- **Offline Testing:** Automated tests use `InMemoryRepository`, `FakeLLMClient`, `InlineQueue`, and `FakeTokenVerifier` so all 50 tests run deterministically without GCP credentials or API keys.
 
 ## Architecture
 
@@ -55,6 +50,14 @@ flowchart LR
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), and [docs/TESTING.md](docs/TESTING.md).
 
+## Assumptions Made
+
+- **Time & Geo Bounds:** Found items are assumed to be reported within `-1 day` to `+30 days` of the lost timestamp and within `25 km` (`MAX_DISTANCE_KM`).
+- **Verification Thresholds:** Ownership passes at `>= 2/3` correct answers with `>= 0.70` judge confidence; matches lock permanently after `3` failed attempts to prevent brute-forcing.
+- **Image Limits:** Maximum `3` images per report, `<= 5 MB` per upload, `JPEG`/`PNG`/`WEBP` only; all images are re-encoded to `<= 1024 px` JPEG with EXIF stripped.
+- **Per-Instance Rate Limiter:** Daily quotas (`10` reports/day, `20` verifications/day) are enforced in-memory per Cloud Run instance; multi-instance strict enforcement would use a shared Firestore counter.
+- **Offline Testing:** Automated tests use `InMemoryRepository`, `FakeLLMClient`, `InlineQueue`, and `FakeTokenVerifier` so all 50 tests run deterministically without GCP credentials or API keys.
+
 ## Problem Statement Mapping (Alignment)
 
 | Problem Statement Verb | Implemented Feature | Verified By Test |
@@ -71,8 +74,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURI
 - **Code Quality:** Ports-and-adapters (`app/domain`, `app/agents`, `app/ai`, `app/infra`, `app/security`, `app/api`), `ruff`, `mypy --strict`.
 - **Security:** Firebase ID tokens, OIDC-verified Cloud Tasks endpoint, deny-all `firestore.rules`, private GCS image streaming, EXIF GPS stripping, injection-resistant `<UNTRUSTED_DATA>` prompts, `bandit`, `pip-audit`.
 - **Efficiency:** `<= 1024 px` JPEG compression, Stage 1 deterministic filter before Stage 2 (capped at top 3), cached profiles/embeddings, slim multi-stage Dockerfile.
-- **Testing:** Offline unit, integration, security/IDOR, golden matcher, and a11y tests (`pytest -q`, >90% coverage).
-- **Accessibility:** WCAG 2.2 AA semantic HTML, skip links, `aria-live`, labeled forms, upload alt-text inputs, `prefers-reduced-motion`, automated `tests/a11y`.
+- **Testing:** Offline unit, integration, security/IDOR, golden matcher, and a11y tests (`pytest -q`, 92% coverage).
+- **Accessibility:** WCAG 2.2 AA semantic HTML, skip links, `aria-live`, upload alt-text inputs, `prefers-reduced-motion`, automated `tests/a11y`.
 - **Alignment:** Every verb in the problem statement maps directly to an agent, API route, UI screen, and automated test.
 - **Google Services:** Cloud Run, Cloud Tasks, Cloud Firestore, Cloud Storage, Vertex AI Gemini (`google-genai`, ADC), Firebase Auth.
 
@@ -111,5 +114,3 @@ python -m venv .venv
 ```powershell
 gcloud run deploy lost-found-detective --source . --region asia-south1 --allow-unauthenticated --max-instances 3
 ```
-#   l o s t - a n d - f o u n d -  
- 
