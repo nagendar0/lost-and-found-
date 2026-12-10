@@ -27,6 +27,7 @@ def _base_context(request: Request, settings: Settings) -> dict[str, object]:
         "authDomain": settings.firebase_auth_domain,
         "projectId": settings.firebase_project_id or settings.gcp_project_id,
         "appId": settings.firebase_app_id,
+        "demoMode": settings.demo_mode,
     }
     return {
         "request": request,

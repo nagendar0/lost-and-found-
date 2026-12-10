@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Lost & Found Detective"
     app_env: str = "development"
+    demo_mode: bool = False
     log_level: str = "INFO"
 
     gcp_project_id: str = ""

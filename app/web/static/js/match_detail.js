@@ -171,81 +171,84 @@ if (verifyForm) {
   });
 }
 
+async function postMatchAction(url, body, fallbackMsg) {
+  const options = { method: "POST" };
+  if (body !== null) {
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(body);
+  }
+  const resp = await apiFetch(url, options);
+  if (!resp.ok) {
+    const errData = await resp.json();
+    if (statusBanner) {
+      statusBanner.textContent = errData.detail || fallbackMsg;
+      statusBanner.className = "status-banner status-err";
+    }
+    return false;
+  }
+  await refreshMatch();
+  return true;
+}
+
 if (proposeForm) {
   proposeForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    const placeInput = document.getElementById("proposed_place");
+    const timeInput = document.getElementById("proposed_time");
     const placeErr = document.getElementById("handover-place-error");
     const timeErr = document.getElementById("handover-time-error");
     if (placeErr) placeErr.textContent = "";
     if (timeErr) timeErr.textContent = "";
+    if (placeInput) placeInput.removeAttribute("aria-invalid");
+    if (timeInput) timeInput.removeAttribute("aria-invalid");
 
-    const place = document.getElementById("proposed_place").value.trim();
-    const timeVal = document.getElementById("proposed_time").value;
+    const place = placeInput ? placeInput.value.trim() : "";
+    const timeVal = timeInput ? timeInput.value : "";
     let valid = true;
     if (place.length < 2) {
       if (placeErr) placeErr.textContent = "Handover place must be at least 2 characters.";
+      if (placeInput) placeInput.setAttribute("aria-invalid", "true");
       valid = false;
     }
     if (!timeVal) {
       if (timeErr) timeErr.textContent = "Handover date and time are required.";
+      if (timeInput) timeInput.setAttribute("aria-invalid", "true");
       valid = false;
     }
     if (!valid) return;
 
     const proposeBtn = document.getElementById("propose-handover-btn");
-    withButtonLock(proposeBtn, async () => {
-      const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/handover/propose`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          proposed_place: place,
-          proposed_time: new Date(timeVal).toISOString(),
-        }),
-      });
-      if (!resp.ok) {
-        const errData = await resp.json();
-        if (statusBanner) {
-          statusBanner.textContent = errData.detail || "Could not propose handover.";
-          statusBanner.className = "status-banner status-err";
-        }
-        return;
-      }
-      await refreshMatch();
-    });
+    withButtonLock(proposeBtn, () =>
+      postMatchAction(
+        `/api/matches/${encodeURIComponent(matchId)}/handover/propose`,
+        { proposed_place: place, proposed_time: new Date(timeVal).toISOString() },
+        "Could not propose handover."
+      )
+    );
   });
 }
 
 if (confirmBtn) {
   confirmBtn.addEventListener("click", () =>
-    withButtonLock(confirmBtn, async () => {
-      const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/handover/confirm`, {
-        method: "POST",
-      });
-      if (!resp.ok && statusBanner) {
-        const errData = await resp.json();
-        statusBanner.textContent = errData.detail || "Could not confirm handover.";
-        statusBanner.className = "status-banner status-err";
-        return;
-      }
-      await refreshMatch();
-    })
+    withButtonLock(confirmBtn, () =>
+      postMatchAction(
+        `/api/matches/${encodeURIComponent(matchId)}/handover/confirm`,
+        null,
+        "Could not confirm handover."
+      )
+    )
   );
 }
 
 if (recoveredBtn) {
   recoveredBtn.addEventListener("click", () =>
-    withButtonLock(recoveredBtn, async () => {
-      const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/recovered`, {
-        method: "POST",
-      });
-      if (!resp.ok && statusBanner) {
-        const errData = await resp.json();
-        statusBanner.textContent = errData.detail || "Could not mark item recovered.";
-        statusBanner.className = "status-banner status-err";
-        return;
-      }
-      await refreshMatch();
-    })
+    withButtonLock(recoveredBtn, () =>
+      postMatchAction(
+        `/api/matches/${encodeURIComponent(matchId)}/recovered`,
+        null,
+        "Could not mark item recovered."
+      )
+    )
   );
 }
 

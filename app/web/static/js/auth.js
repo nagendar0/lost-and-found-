@@ -126,7 +126,7 @@ async function triggerSignIn() {
 let signInWithPopupFn = null;
 
 async function initFirebase() {
-  if (!firebaseConfig.apiKey) {
+  if (!firebaseConfig.apiKey || firebaseConfig.demoMode) {
     if (demoFinderBtn) {
       demoFinderBtn.classList.remove("hidden");
       demoFinderBtn.addEventListener("click", () => {
