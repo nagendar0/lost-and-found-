@@ -39,3 +39,22 @@ Weakest parameter: Google Services (deploy deferred pending billing) & Alignment
 Decision: PASS (local gates) -> proceeding to Phase 2 per user instruction
 ```
 
+---
+
+## Phase 2 — Domain Model and Persistence Layer
+
+```
+=== GATE REPORT: Phase 2 — Domain model and persistence layer ===
+Checks:
+  [PASS] ruff check .
+  [PASS] ruff format --check . (29 files already formatted)
+  [PASS] mypy app (Success: no issues found in 18 source files)
+  [PASS] bandit -r app (0 issues across 750 LOC)
+  [PASS] pytest -q (18 passed, 1 skipped [Firestore emulator]; overall coverage 99%, app/domain 97%-100%)
+Scores (0-10, honest, with 1-line evidence each):
+  Code Quality: 9 | Security: 9 | Efficiency: 9 | Testing: 9 | Accessibility: 7 | Alignment: 8 | Google Services: 7
+Weakest parameter: Accessibility & Google Services (no auth/GCS/AI endpoints yet) -> implementing Firebase auth, validation, image hygiene & GCS adapter in Phase 3
+Decision: PASS -> proceeding to Phase 3
+```
+
+
