@@ -25,14 +25,20 @@ class FirebaseTokenVerifier:
     """Production verifier using firebase-admin SDK (non-blocking via threadpool)."""
 
     def __init__(self, project_id: str | None = None, check_revoked: bool = True) -> None:
-        import firebase_admin
-        from firebase_admin import auth
-
-        if not firebase_admin._apps:
-            options = {"projectId": project_id} if project_id else None
-            firebase_admin.initialize_app(options=options)
-        self._auth = auth
+        self._project_id = project_id
         self._check_revoked = check_revoked
+        self._auth: object | None = None
+
+    def _get_auth(self) -> object:
+        if self._auth is None:
+            import firebase_admin
+            from firebase_admin import auth
+
+            if not firebase_admin._apps:
+                options = {"projectId": self._project_id} if self._project_id else None
+                firebase_admin.initialize_app(options=options)
+            self._auth = auth
+        return self._auth
 
     async def verify_id_token(self, token: str) -> AuthenticatedUser:
         if not token:
@@ -40,9 +46,10 @@ class FirebaseTokenVerifier:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Missing authentication token",
             )
+        auth_mod = self._get_auth()
         try:
             decoded = await asyncio.to_thread(
-                self._auth.verify_id_token,
+                auth_mod.verify_id_token,  # type: ignore[attr-defined]
                 token,
                 check_revoked=self._check_revoked,
             )
