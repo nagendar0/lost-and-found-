@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Match Details — Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<h1>Match Verification &amp; Recovery</h1>
+<p class="lead">Review the match score breakdown, complete ownership verification, and coordinate safe handover.</p>
+
+<section class="notice-panel signed-out-only" aria-live="polite">
+  <h2>Sign in required</h2>
+  <p>Please sign in with Google to view this match.</p>
+</section>
+
+<div id="match-root" class="requires-auth hidden" data-match-id="{{ match_id }}">
+  <div id="match-status-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+  <section class="panel" aria-labelledby="match-summary-heading">
+    <h2 id="match-summary-heading">Match Summary</h2>
+    <div id="match-summary"></div>
+  </section>
+
+  <section id="verification-section" class="panel hidden" aria-labelledby="verification-heading">
+    <h2 id="verification-heading">Ownership Verification</h2>
+    <p id="verification-meta" class="field-hint"></p>
+    <button id="start-verification-btn" class="btn btn-primary" type="button">Start Ownership Verification</button>
+
+    <form id="verification-form" class="hidden" novalidate>
+      <div id="verification-questions"></div>
+      <button class="btn btn-primary" type="submit">Submit Answers</button>
+    </form>
+    <div id="verification-result" class="status-banner" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="photos-section" class="panel hidden" aria-labelledby="photos-heading">
+    <h2 id="photos-heading">Verified Item Photos</h2>
+    <div id="verified-photos" class="preview-grid"></div>
+  </section>
+
+  <section id="handover-section" class="panel hidden" aria-labelledby="handover-heading">
+    <h2 id="handover-heading">Recovery &amp; Handover</h2>
+    <div id="handover-details"></div>
+
+    <form id="handover-propose-form" class="hidden" novalidate>
+      <div class="form-group">
+        <label for="proposed_place">Proposed Handover Place</label>
+        <input id="proposed_place" name="proposed_place" type="text" required maxlength="250">
+      </div>
+      <div class="form-group">
+        <label for="proposed_time">Proposed Handover Time</label>
+        <input id="proposed_time" name="proposed_time" type="datetime-local" required>
+      </div>
+      <button class="btn btn-primary" type="submit">Propose Handover</button>
+    </form>
+
+    <div class="hero-actions">
+      <button id="confirm-handover-btn" class="btn btn-primary hidden" type="button">Confirm Handover</button>
+      <button id="mark-recovered-btn" class="btn btn-primary hidden" type="button">Mark Item Recovered</button>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="/static/js/match_detail.js"></script>
+{% endblock %}

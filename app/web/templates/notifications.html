@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications — Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<h1>Notifications</h1>
+<p class="lead">Updates on proposed matches, verification verdicts, and handover milestones.</p>
+
+<section class="notice-panel signed-out-only" aria-live="polite">
+  <h2>Sign in required</h2>
+  <p>Please sign in with Google to view your notifications.</p>
+</section>
+
+<div id="notifications-root" class="requires-auth hidden">
+  <div id="notifications-status" class="status-banner" role="status" aria-live="polite"></div>
+  <ul id="notifications-list" class="card-list"></ul>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="/static/js/notifications.js"></script>
+{% endblock %}

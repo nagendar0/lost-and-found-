@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     tasks_location: str = "asia-south1"
     tasks_invoker_sa: str = ""
 
+    firebase_api_key: str = ""
+    firebase_auth_domain: str = ""
+    firebase_project_id: str = ""
+    firebase_app_id: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

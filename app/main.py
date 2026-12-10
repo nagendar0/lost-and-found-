@@ -2,12 +2,9 @@
 
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.agents.intake import IntakeAgent
 from app.agents.matcher import MatcherAgent
@@ -33,9 +30,9 @@ from app.security.auth import FakeTokenVerifier, FirebaseTokenVerifier
 from app.security.headers import SecurityHeadersMiddleware
 from app.security.limiter import InMemoryRateLimiter
 from app.security.oidc import FakeOIDCVerifier, GoogleOIDCVerifier
+from app.web.router import router as web_router
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
-TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
 
 
@@ -119,21 +116,13 @@ def create_app() -> FastAPI:
     application.state.oidc_verifier = oidc_impl
 
     application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-    jinja_env = Environment(
-        loader=FileSystemLoader(str(TEMPLATES_DIR)),
-        autoescape=select_autoescape(["html", "xml"]),
-    )
-    templates = Jinja2Templates(env=jinja_env)
 
     application.include_router(health_router)
     application.include_router(reports_router)
     application.include_router(matches_router)
     application.include_router(notifications_router)
     application.include_router(internal_tasks_router)
-
-    @application.get("/", response_class=HTMLResponse, include_in_schema=False)
-    async def landing_page(request: Request) -> Response:
-        return templates.TemplateResponse(request, "index.html")
+    application.include_router(web_router)
 
     return application
 

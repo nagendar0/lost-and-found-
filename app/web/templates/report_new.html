@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Report Item — Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<h1>Report a Lost or Found Item</h1>
+<p class="lead">Provide clear details and optional photos. Our autonomous agents will profile and match your item.</p>
+
+<section id="signed-out-banner" class="notice-panel signed-out-only" aria-live="polite">
+  <h2>Sign in required</h2>
+  <p>Please sign in with Google in the header to submit a lost or found report.</p>
+</section>
+
+<form id="report-form" class="form-card requires-auth hidden" novalidate>
+  <fieldset class="form-group">
+    <legend>Report Type</legend>
+    <div class="radio-row">
+      <div class="radio-option">
+        <input type="radio" id="type-lost" name="type" value="lost" checked>
+        <label for="type-lost">I lost an item</label>
+      </div>
+      <div class="radio-option">
+        <input type="radio" id="type-found" name="type" value="found">
+        <label for="type-found">I found an item</label>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="form-group">
+    <label for="title">Item Title</label>
+    <input id="title" name="title" type="text" required minlength="2" maxlength="150" aria-describedby="title-error">
+    <p id="title-error" class="field-error" aria-live="polite"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="category">Category</label>
+    <select id="category" name="category" required>
+      <option value="electronics">Electronics</option>
+      <option value="wallet">Wallet</option>
+      <option value="keys">Keys</option>
+      <option value="documents">Documents</option>
+      <option value="bag">Bag</option>
+      <option value="jewelry">Jewelry</option>
+      <option value="clothing">Clothing</option>
+      <option value="accessories">Accessories</option>
+      <option value="other">Other</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="description">Public Description</label>
+    <textarea id="description" name="description" rows="4" required minlength="5" maxlength="2000" aria-describedby="description-hint description-error"></textarea>
+    <p id="description-hint" class="field-hint">Describe visible color, brand, and condition. Do not include secrets here.</p>
+    <p id="description-error" class="field-error" aria-live="polite"></p>
+  </div>
+
+  <div id="private-details-group" class="form-group hidden">
+    <label for="private_details">Private Verification Details (Found Items Only)</label>
+    <textarea id="private_details" name="private_details" rows="3" maxlength="1000" aria-describedby="private-hint"></textarea>
+    <p id="private-hint" class="field-hint">Hidden from everyone except you and the AI verifier (e.g., wallpaper, hidden scratch, contents).</p>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="label">Location Name</label>
+      <input id="label" name="label" type="text" required maxlength="200" placeholder="e.g., Ameerpet Metro Gate 2" aria-describedby="label-error">
+      <p id="label-error" class="field-error" aria-live="polite"></p>
+    </div>
+
+    <div class="form-group">
+      <label for="event_time">Date and Time (Local)</label>
+      <input id="event_time" name="event_time" type="datetime-local" required aria-describedby="time-error">
+      <p id="time-error" class="field-error" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="lat">Latitude</label>
+      <input id="lat" name="lat" type="number" step="any" min="-90" max="90" required value="17.3850" aria-describedby="lat-error">
+      <p id="lat-error" class="field-error" aria-live="polite"></p>
+    </div>
+
+    <div class="form-group">
+      <label for="lng">Longitude</label>
+      <input id="lng" name="lng" type="number" step="any" min="-180" max="180" required value="78.4867" aria-describedby="lng-error">
+      <p id="lng-error" class="field-error" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label for="images">Item Photos (up to 3, max 5 MB each; EXIF GPS is stripped)</label>
+    <input id="images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="images-error">
+    <p id="images-error" class="field-error" aria-live="polite"></p>
+    <div id="image-previews" class="preview-grid" aria-live="polite"></div>
+  </div>
+
+  <div class="form-actions">
+    <button id="submit-report-btn" class="btn btn-primary" type="submit">Submit Report</button>
+  </div>
+
+  <div id="report-status" class="status-banner" role="status" aria-live="polite"></div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="/static/js/report_new.js"></script>
+{% endblock %}

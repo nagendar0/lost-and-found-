@@ -1,0 +1,1 @@
+"""Accessibility test suite package."""

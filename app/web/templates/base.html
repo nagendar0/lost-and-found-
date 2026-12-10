@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="firebase-config" content="{{ firebase_config_json }}">
   <title>{% block title %}Lost &amp; Found Detective{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
@@ -15,9 +16,16 @@
       <nav aria-label="Primary navigation">
         <ul class="nav-list">
           <li><a href="/">Home</a></li>
-          <li><a href="/healthz">System Health</a></li>
+          <li><a href="/report/new">Report Item</a></li>
+          <li><a href="/dashboard">Dashboard</a></li>
+          <li><a href="/notifications">Notifications</a></li>
         </ul>
       </nav>
+      <div class="auth-controls">
+        <span id="auth-user-label" class="auth-status" aria-live="polite">Signed out</span>
+        <button id="auth-signin-btn" class="btn btn-secondary" type="button">Sign in with Google</button>
+        <button id="auth-signout-btn" class="btn btn-secondary hidden" type="button">Sign out</button>
+      </div>
     </div>
   </header>
 
@@ -30,5 +38,8 @@
       <p>Lost &amp; Found Detective &middot; Powered by Google Cloud Run, Firestore, Cloud Tasks &amp; Vertex AI Gemini</p>
     </div>
   </footer>
+
+  <script type="module" src="/static/js/auth.js"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

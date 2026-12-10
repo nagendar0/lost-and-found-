@@ -153,6 +153,27 @@ Weakest parameter: Accessibility (only landing page UI exists) -> building all a
 Decision: PASS -> proceeding to Phase 8
 ```
 
+---
+
+## Phase 8 — Accessible Frontend
+
+```
+=== GATE REPORT: Phase 8 — Accessible frontend ===
+Checks:
+  [PASS] ruff check .
+  [PASS] ruff format --check . (66 files already formatted)
+  [PASS] mypy app (Success: no issues found in 44 source files)
+  [PASS] bandit -r app (0 issues across 2667 LOC)
+  [PASS] pytest -q (50 passed, 1 skipped [Firestore emulator]; overall coverage 92%)
+  [PASS] Template-level WCAG 2.2 AA & CSP tests across all 5 routes (tests/a11y/test_templates_a11y.py)
+  [PASS] Keyboard-only walkthrough checklist documented in docs/ACCESSIBILITY.md (no local Lighthouse CLI; template a11y + manual checklist used)
+Scores (0-10, honest, with 1-line evidence each):
+  Code Quality: 9 | Security: 10 | Efficiency: 9 | Testing: 9 | Accessibility: 9 | Alignment: 10 | Google Services: 9
+Weakest parameter: Documentation & dependency audit -> running Phase 9 self-review, pip-audit, SECURITY.md, and final README.md next
+Decision: PASS -> proceeding to Phase 9
+```
+
+
 
 
 

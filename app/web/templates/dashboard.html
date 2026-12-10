@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<h1>Your Dashboard</h1>
+<p class="lead">Track your reports, inspect autonomous agent activity, and manage proposed matches.</p>
+
+<section class="notice-panel signed-out-only" aria-live="polite">
+  <h2>Sign in to view your dashboard</h2>
+  <p>Sign in with Google to load your lost/found reports and match timeline.</p>
+</section>
+
+<div id="dashboard-content" class="requires-auth hidden">
+  <div id="dashboard-status" class="status-banner" role="status" aria-live="polite"></div>
+
+  <section class="panel" aria-labelledby="my-reports-heading">
+    <div class="panel-header">
+      <h2 id="my-reports-heading">My Reports</h2>
+      <a class="btn btn-primary" href="/report/new">New Report</a>
+    </div>
+    <ul id="reports-list" class="card-list"></ul>
+  </section>
+
+  <section class="panel" aria-labelledby="my-matches-heading">
+    <h2 id="my-matches-heading">My Matches</h2>
+    <ul id="matches-list" class="card-list"></ul>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="/static/js/dashboard.js"></script>
+{% endblock %}
