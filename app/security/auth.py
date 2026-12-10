@@ -71,6 +71,10 @@ class FakeTokenVerifier:
     def register(self, token: str, uid: str, email: str | None = None) -> None:
         self._tokens[token] = AuthenticatedUser(uid=uid, email=email)
 
+    def has_token(self, token: str) -> bool:
+        """Return True if token is registered in this fake verifier."""
+        return token in self._tokens
+
     async def verify_id_token(self, token: str) -> AuthenticatedUser:
         user = self._tokens.get(token)
         if user is None:
@@ -89,6 +93,6 @@ class DemoAwareTokenVerifier:
         self._demo = demo
 
     async def verify_id_token(self, token: str) -> AuthenticatedUser:
-        if token in self._demo._tokens:
+        if self._demo.has_token(token):
             return await self._demo.verify_id_token(token)
         return await self._primary.verify_id_token(token)
