@@ -173,6 +173,29 @@ Weakest parameter: Documentation & dependency audit -> running Phase 9 self-revi
 Decision: PASS -> proceeding to Phase 9
 ```
 
+---
+
+## Phase 9 — Hardening and Audit
+
+```
+=== GATE REPORT: Phase 9 — Hardening and audit ===
+Checks:
+  [PASS] ruff check .
+  [PASS] ruff format --check . (67 files already formatted)
+  [PASS] mypy app (Success: no issues found in 44 source files, strict=true)
+  [PASS] bandit -r app (0 issues across 2667 LOC)
+  [PASS] pip-audit (No known vulnerabilities found)
+  [PASS] pytest -q (50 passed, 1 skipped [Firestore emulator]; overall coverage 92%)
+  [PASS] 0 TODOs, 0 secrets in git history (`git log -p`)
+  [PASS] Git repo size: 0.38 MB (Tracked: 227.56 KB, .git: 158.56 KB) << 10 MB
+  [PASS] docs/SECURITY.md, docs/TESTING.md, and final README.md complete
+Scores (0-10, honest, with 1-line evidence each):
+  Code Quality: 9 | Security: 10 | Efficiency: 9 | Testing: 9 | Accessibility: 9 | Alignment: 10 | Google Services: 9
+Weakest parameter: Google Services live deployment (deferred by user until GCP billing/credits are linked) -> ready for Phase 10 / GitHub push & Cloud Run deploy
+Decision: PASS -> ready for Phase 10 (live Cloud Run deploy & submission)
+```
+
+
 
 
 
