@@ -2,6 +2,7 @@ const metaEl = document.querySelector('meta[name="firebase-config"]');
 const firebaseConfig = metaEl ? JSON.parse(metaEl.getAttribute("content") || "{}") : {};
 
 const userLabel = document.getElementById("auth-user-label");
+const brandLink = document.getElementById("brand-link");
 const profileChip = document.getElementById("auth-profile-chip");
 const avatarImg = document.getElementById("auth-avatar-img");
 const avatarFallback = document.getElementById("auth-avatar-fallback");
@@ -47,6 +48,17 @@ function updateAuthUI(user) {
   if (userLabel) {
     userLabel.textContent = user ? `Signed in: ${user.email || user.uid}` : "Signed out";
   }
+  if (brandLink) {
+    brandLink.setAttribute("href", user ? "/dashboard" : "/");
+  }
+  document.querySelectorAll("[data-nav]").forEach((link) => {
+    const isCurrent = link.getAttribute("data-nav") === pageId;
+    if (isCurrent) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
   updateProfileChip(user);
 
   if (signInBtn) signInBtn.classList.toggle("hidden", Boolean(user));

@@ -12,16 +12,19 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/">
+      <a id="brand-link" class="brand" href="/">
         <span class="brand-mark" aria-hidden="true">LF</span>
         <span>Lost &amp; Found Detective</span>
       </a>
       <nav aria-label="Primary navigation">
         <ul class="nav-list">
-          <li><a href="/">Overview</a></li>
-          <li><a href="/report/new">Report Item</a></li>
-          <li><a href="/dashboard">Dashboard</a></li>
-          <li><a href="/notifications">Notifications</a></li>
+          <li class="signed-out-only"><a href="/" data-nav="landing">Overview</a></li>
+          <li class="signed-out-only"><a href="/#pipeline-details">Pipeline</a></li>
+          <li class="signed-out-only"><a href="/#categories-heading">Categories</a></li>
+          <li class="signed-out-only"><a href="/#faq-heading">FAQ</a></li>
+          <li class="requires-auth hidden"><a href="/dashboard" data-nav="dashboard">Dashboard</a></li>
+          <li class="requires-auth hidden"><a href="/report/new" data-nav="report">Report Item</a></li>
+          <li class="requires-auth hidden"><a href="/notifications" data-nav="notifications">Notifications</a></li>
         </ul>
       </nav>
       <div class="auth-controls">

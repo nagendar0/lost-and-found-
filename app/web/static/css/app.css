@@ -150,6 +150,11 @@ textarea:focus-visible,
   color: var(--ink);
 }
 
+.nav-list a[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .auth-controls {
   display: flex;
   align-items: center;
@@ -388,6 +393,49 @@ h3 {
 .guarantee-item {
   padding-left: 1rem;
   border-left: 2px solid var(--accent);
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1.25rem;
+}
+
+.category-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.125rem;
+}
+
+.category-card p {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.faq-list {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 52rem;
+}
+
+.faq-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.875rem 1.125rem;
+}
+
+.faq-item summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.faq-item p {
+  margin: 0.625rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
 }
 
 /* Dashboard & Auth Gate */
