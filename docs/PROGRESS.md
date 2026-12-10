@@ -115,6 +115,26 @@ Weakest parameter: Accessibility (no interactive UI pages yet) -> building Verif
 Decision: PASS -> proceeding to Phase 6
 ```
 
+---
+
+## Phase 6 — Verifier Agent (Ownership Verification)
+
+```
+=== GATE REPORT: Phase 6 — Verifier Agent (ownership verification) ===
+Checks:
+  [PASS] ruff check .
+  [PASS] ruff format --check . (52 files already formatted)
+  [PASS] mypy app (Success: no issues found in 34 source files)
+  [PASS] bandit -r app (0 issues across 1911 LOC)
+  [PASS] pytest -q (43 passed, 1 skipped [Firestore emulator]; overall coverage 95%, verifier.py 90%)
+  [PASS] 3-question generation, separate judge call, 3-attempt lock, prompt injection, and secret leak tests
+Scores (0-10, honest, with 1-line evidence each):
+  Code Quality: 9 | Security: 10 | Efficiency: 9 | Testing: 9 | Accessibility: 7 | Alignment: 9 | Google Services: 9
+Weakest parameter: Accessibility (no interactive UI pages yet) -> building Orchestrator/Notifier/Recovery APIs in Phase 7, then full accessible UI in Phase 8
+Decision: PASS -> proceeding to Phase 7
+```
+
+
 
 
 
