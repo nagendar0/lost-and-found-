@@ -51,7 +51,7 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app_inst: FastAPI) -> AsyncIterator[None]:
         if settings.app_env != "production":
-            await seed_demo_data(app_inst.state.repo)
+            await seed_demo_data(app_inst.state.repo, app_inst.state.storage)
         yield
 
     application = FastAPI(

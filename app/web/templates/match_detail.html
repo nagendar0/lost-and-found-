@@ -44,13 +44,15 @@
     <form id="handover-propose-form" class="hidden" novalidate>
       <div class="form-group">
         <label for="proposed_place">Proposed Handover Place</label>
-        <input id="proposed_place" name="proposed_place" type="text" required maxlength="250">
+        <input id="proposed_place" name="proposed_place" type="text" required maxlength="250" aria-describedby="handover-place-error">
+        <p id="handover-place-error" class="field-error" aria-live="polite"></p>
       </div>
       <div class="form-group">
         <label for="proposed_time">Proposed Handover Time</label>
-        <input id="proposed_time" name="proposed_time" type="datetime-local" required>
+        <input id="proposed_time" name="proposed_time" type="datetime-local" required aria-describedby="handover-time-error">
+        <p id="handover-time-error" class="field-error" aria-live="polite"></p>
       </div>
-      <button class="btn btn-primary" type="submit">Propose Handover</button>
+      <button id="propose-handover-btn" class="btn btn-primary" type="submit">Propose Handover</button>
     </form>
 
     <div class="hero-actions">

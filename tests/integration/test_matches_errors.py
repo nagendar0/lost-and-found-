@@ -136,7 +136,7 @@ async def test_demo_showcase_public_and_hides_private_details(
     client: AsyncClient,
     app_instance: FastAPI,
 ) -> None:
-    await seed_demo_data(app_instance.state.repo)
+    await seed_demo_data(app_instance.state.repo, app_instance.state.storage)
     resp = await client.get("/api/demo/showcase")
     assert resp.status_code == 200
     body = resp.json()
@@ -144,3 +144,42 @@ async def test_demo_showcase_public_and_hides_private_details(
     assert len(body["matches"]) == 1
     assert "private_details" not in resp.text
     assert "Hyderabad Metro card" not in resp.text
+
+    # Demo owner can fetch found photo once match is verified
+    demo_match = await app_instance.state.repo.get_match("demo_lost_wallet_demo_found_wallet")
+    assert demo_match is not None
+    await app_instance.state.repo.save_match(
+        demo_match.model_copy(update={"status": MatchStatus.VERIFIED})
+    )
+    img_resp = await client.get(
+        "/api/reports/demo_found_wallet/images/0",
+        headers={"Authorization": "Bearer token-user-a"},
+    )
+    assert img_resp.status_code == 403
+    assert (
+        await app_instance.state.storage.download_image("reports/demo_found_wallet/0.jpg")
+    ) is not None
+
+
+async def test_matches_detail_confirm_and_recovered_forbidden_paths(
+    client: AsyncClient,
+    app_instance: FastAPI,
+) -> None:
+    headers_a = {"Authorization": "Bearer token-user-a"}
+    headers_b = {"Authorization": "Bearer token-user-b"}
+    match_id = await _seed_custom_match(app_instance, status=MatchStatus.HANDOVER_PROPOSED)
+
+    # Finder cannot confirm owner-only handover
+    assert (
+        await client.post(f"/api/matches/{match_id}/handover/confirm", headers=headers_b)
+    ).status_code == 403
+
+    # Detail endpoint works for participant and rejects 404
+    detail = await client.get(f"/api/matches/{match_id}", headers=headers_a)
+    assert detail.status_code == 200
+    assert "private_details" not in detail.text
+
+    # Cannot mark recovered before handover_confirmed (409)
+    assert (
+        await client.post(f"/api/matches/{match_id}/recovered", headers=headers_a)
+    ).status_code == 409

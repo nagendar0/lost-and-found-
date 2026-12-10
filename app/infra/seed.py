@@ -1,8 +1,10 @@
 """Realistic pre-seeded demo data for local development and judge walkthroughs."""
 
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 
-from app.ai.fake_client import FakeLLMClient
+from PIL import Image
+
 from app.domain.enums import (
     AgentStepStatus,
     ItemCategory,
@@ -21,15 +23,29 @@ from app.domain.models import (
     ScoreBreakdown,
 )
 from app.infra.repository import Repository
+from app.infra.storage import ImageStorage
+
+_DEMO_EMBEDDING = [0.25] * 16
 
 
-async def seed_demo_data(repo: Repository) -> None:
-    """Populate realistic lost/found reports, a proposed match, notifications, and agent run."""
+def _sample_jpeg(color: tuple[int, int, int]) -> bytes:
+    buf = BytesIO()
+    Image.new("RGB", (64, 64), color=color).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+async def seed_demo_data(repo: Repository, storage: ImageStorage | None = None) -> None:
+    """Populate realistic lost/found reports, images, a proposed match, and agent run."""
     if await repo.get_report("demo_lost_wallet") is not None:
         return
 
     now = datetime.now(UTC)
-    llm = FakeLLMClient()
+
+    lost_img_path = "reports/demo_lost_wallet/0.jpg"
+    found_img_path = "reports/demo_found_wallet/0.jpg"
+    if storage is not None:
+        await storage.upload_image(lost_img_path, _sample_jpeg((30, 30, 35)))
+        await storage.upload_image(found_img_path, _sample_jpeg((35, 35, 40)))
 
     lost_profile = ItemProfile(
         category=ItemCategory.WALLET,
@@ -47,7 +63,6 @@ async def seed_demo_data(repo: Repository) -> None:
         distinctive_marks=["scratch on corner"],
         search_summary="Black Fossil leather wallet found near Ameerpet Metro Gate 2.",
     )
-    emb = await llm.embed(lost_profile.search_summary)
 
     lost_wallet = Report(
         id="demo_lost_wallet",
@@ -58,8 +73,9 @@ async def seed_demo_data(repo: Repository) -> None:
             "Lost my black Fossil leather wallet with a corner scratch near Ameerpet Metro."
         ),
         category=ItemCategory.WALLET,
+        image_paths=[lost_img_path] if storage is not None else [],
         profile=lost_profile,
-        embedding=emb,
+        embedding=_DEMO_EMBEDDING,
         location=Location(lat=17.4375, lng=78.4483, label="Ameerpet Metro Station"),
         event_time=now - timedelta(hours=4),
     )
@@ -70,8 +86,9 @@ async def seed_demo_data(repo: Repository) -> None:
         title="Black Fossil Wallet Found at Metro",
         description="Found a black leather Fossil wallet with a corner scratch near Gate 2.",
         category=ItemCategory.WALLET,
+        image_paths=[found_img_path] if storage is not None else [],
         profile=found_profile,
-        embedding=emb,
+        embedding=_DEMO_EMBEDDING,
         location=Location(lat=17.4381, lng=78.4489, label="Ameerpet Metro Gate 2"),
         event_time=now - timedelta(hours=2),
         private_details="Blue Hyderabad Metro card and library receipt inside",

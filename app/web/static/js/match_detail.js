@@ -87,134 +87,166 @@ async function refreshMatch() {
   }
 }
 
+async function withButtonLock(btn, fn) {
+  if (btn) btn.disabled = true;
+  try {
+    await fn();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 if (startVerifyBtn) {
-  startVerifyBtn.addEventListener("click", async () => {
-    const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/verification/start`, {
-      method: "POST",
-    });
-    const data = await resp.json();
-    if (!resp.ok) {
-      if (verifyResultEl) {
-        verifyResultEl.textContent = data.detail || "Unable to start verification.";
-        verifyResultEl.className = "status-banner status-err";
+  startVerifyBtn.addEventListener("click", () =>
+    withButtonLock(startVerifyBtn, async () => {
+      const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/verification/start`, {
+        method: "POST",
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        if (verifyResultEl) {
+          verifyResultEl.textContent = data.detail || "Unable to start verification.";
+          verifyResultEl.className = "status-banner status-err";
+        }
+        return;
       }
-      return;
-    }
-    if (!verifyQuestionsEl || !verifyForm) return;
-    verifyQuestionsEl.textContent = "";
-    data.questions.forEach((q, idx) => {
-      const group = document.createElement("div");
-      group.className = "form-group";
-      const label = document.createElement("label");
-      const inputId = `verify-q-${idx}`;
-      label.setAttribute("for", inputId);
-      label.textContent = `Question ${idx + 1}: ${q.question}`;
-      const input = document.createElement("input");
-      input.type = "text";
-      input.id = inputId;
-      input.required = true;
-      group.appendChild(label);
-      group.appendChild(input);
-      verifyQuestionsEl.appendChild(group);
-    });
-    verifyForm.classList.remove("hidden");
-  });
+      if (!verifyQuestionsEl || !verifyForm) return;
+      verifyQuestionsEl.textContent = "";
+      data.questions.forEach((q, idx) => {
+        const group = document.createElement("div");
+        group.className = "form-group";
+        const label = document.createElement("label");
+        const inputId = `verify-q-${idx}`;
+        label.setAttribute("for", inputId);
+        label.textContent = `Question ${idx + 1}: ${q.question}`;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.id = inputId;
+        input.required = true;
+        group.appendChild(label);
+        group.appendChild(input);
+        verifyQuestionsEl.appendChild(group);
+      });
+      verifyForm.classList.remove("hidden");
+    })
+  );
 }
 
 if (verifyForm) {
-  verifyForm.addEventListener("submit", async (e) => {
+  verifyForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const answers = [0, 1, 2].map((i) => document.getElementById(`verify-q-${i}`).value.trim());
-    if (answers.some((a) => !a)) {
-      if (verifyResultEl) {
-        verifyResultEl.textContent = "Please answer all 3 verification questions.";
-        verifyResultEl.className = "status-banner status-err";
+    const submitBtn = verifyForm.querySelector('button[type="submit"]');
+    withButtonLock(submitBtn, async () => {
+      const answers = [0, 1, 2].map((i) => document.getElementById(`verify-q-${i}`).value.trim());
+      if (answers.some((a) => !a)) {
+        if (verifyResultEl) {
+          verifyResultEl.textContent = "Please answer all 3 verification questions.";
+          verifyResultEl.className = "status-banner status-err";
+        }
+        return;
       }
-      return;
-    }
-    const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/verification/answer`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers }),
+      const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/verification/answer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        if (verifyResultEl) {
+          verifyResultEl.textContent = data.detail || "Unable to submit verification answers.";
+          verifyResultEl.className = "status-banner status-err";
+        }
+        return;
+      }
+      if (verifyResultEl) {
+        verifyResultEl.textContent = data.passed
+          ? "Verification passed! Item photos unlocked."
+          : `Verification failed (${data.attempts_left} attempt(s) left).`;
+        verifyResultEl.className = data.passed
+          ? "status-banner status-ok"
+          : "status-banner status-err";
+      }
+      await refreshMatch();
     });
-    const data = await resp.json();
-    if (!resp.ok) {
-      if (verifyResultEl) {
-        verifyResultEl.textContent = data.detail || "Unable to submit verification answers.";
-        verifyResultEl.className = "status-banner status-err";
-      }
-      return;
-    }
-    if (verifyResultEl) {
-      verifyResultEl.textContent = data.passed
-        ? "Verification passed! Item photos unlocked."
-        : `Verification failed (${data.attempts_left} attempt(s) left).`;
-      verifyResultEl.className = data.passed ? "status-banner status-ok" : "status-banner status-err";
-    }
-    await refreshMatch();
   });
 }
 
 if (proposeForm) {
-  proposeForm.addEventListener("submit", async (e) => {
+  proposeForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    const placeErr = document.getElementById("handover-place-error");
+    const timeErr = document.getElementById("handover-time-error");
+    if (placeErr) placeErr.textContent = "";
+    if (timeErr) timeErr.textContent = "";
+
     const place = document.getElementById("proposed_place").value.trim();
     const timeVal = document.getElementById("proposed_time").value;
-    if (place.length < 2 || !timeVal) {
-      if (statusBanner) {
-        statusBanner.textContent = "Please enter a handover place and date/time.";
-        statusBanner.className = "status-banner status-err";
-      }
-      return;
+    let valid = true;
+    if (place.length < 2) {
+      if (placeErr) placeErr.textContent = "Handover place must be at least 2 characters.";
+      valid = false;
     }
-    const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/handover/propose`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        proposed_place: place,
-        proposed_time: new Date(timeVal).toISOString(),
-      }),
+    if (!timeVal) {
+      if (timeErr) timeErr.textContent = "Handover date and time are required.";
+      valid = false;
+    }
+    if (!valid) return;
+
+    const proposeBtn = document.getElementById("propose-handover-btn");
+    withButtonLock(proposeBtn, async () => {
+      const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/handover/propose`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          proposed_place: place,
+          proposed_time: new Date(timeVal).toISOString(),
+        }),
+      });
+      if (!resp.ok) {
+        const errData = await resp.json();
+        if (statusBanner) {
+          statusBanner.textContent = errData.detail || "Could not propose handover.";
+          statusBanner.className = "status-banner status-err";
+        }
+        return;
+      }
+      await refreshMatch();
     });
-    if (!resp.ok) {
-      const errData = await resp.json();
-      if (statusBanner) {
-        statusBanner.textContent = errData.detail || "Could not propose handover.";
-        statusBanner.className = "status-banner status-err";
-      }
-      return;
-    }
-    await refreshMatch();
   });
 }
 
 if (confirmBtn) {
-  confirmBtn.addEventListener("click", async () => {
-    const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/handover/confirm`, {
-      method: "POST",
-    });
-    if (!resp.ok && statusBanner) {
-      const errData = await resp.json();
-      statusBanner.textContent = errData.detail || "Could not confirm handover.";
-      statusBanner.className = "status-banner status-err";
-      return;
-    }
-    await refreshMatch();
-  });
+  confirmBtn.addEventListener("click", () =>
+    withButtonLock(confirmBtn, async () => {
+      const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/handover/confirm`, {
+        method: "POST",
+      });
+      if (!resp.ok && statusBanner) {
+        const errData = await resp.json();
+        statusBanner.textContent = errData.detail || "Could not confirm handover.";
+        statusBanner.className = "status-banner status-err";
+        return;
+      }
+      await refreshMatch();
+    })
+  );
 }
 
 if (recoveredBtn) {
-  recoveredBtn.addEventListener("click", async () => {
-    const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/recovered`, {
-      method: "POST",
-    });
-    if (!resp.ok && statusBanner) {
-      const errData = await resp.json();
-      statusBanner.textContent = errData.detail || "Could not mark item recovered.";
-      statusBanner.className = "status-banner status-err";
-      return;
-    }
-    await refreshMatch();
-  });
+  recoveredBtn.addEventListener("click", () =>
+    withButtonLock(recoveredBtn, async () => {
+      const resp = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}/recovered`, {
+        method: "POST",
+      });
+      if (!resp.ok && statusBanner) {
+        const errData = await resp.json();
+        statusBanner.textContent = errData.detail || "Could not mark item recovered.";
+        statusBanner.className = "status-banner status-err";
+        return;
+      }
+      await refreshMatch();
+    })
+  );
 }
 
 onAuthReady((user) => {

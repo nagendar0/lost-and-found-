@@ -8,6 +8,7 @@ const avatarImg = document.getElementById("auth-avatar-img");
 const avatarFallback = document.getElementById("auth-avatar-fallback");
 const profileName = document.getElementById("auth-profile-name");
 const signInBtn = document.getElementById("auth-signin-btn");
+const demoFinderBtn = document.getElementById("auth-demo-finder-btn");
 const signOutBtn = document.getElementById("auth-signout-btn");
 
 let currentUser = null;
@@ -126,12 +127,28 @@ let signInWithPopupFn = null;
 
 async function initFirebase() {
   if (!firebaseConfig.apiKey) {
+    if (demoFinderBtn) {
+      demoFinderBtn.classList.remove("hidden");
+      demoFinderBtn.addEventListener("click", () => {
+        const nextIsFinder = demoUid !== "demo-finder";
+        startDemoSession(
+          nextIsFinder ? "demo-finder" : "demo-owner",
+          nextIsFinder ? "demo-finder-token" : "demo-owner-token",
+          nextIsFinder ? "finder@demo.local" : "owner@demo.local"
+        );
+        demoFinderBtn.textContent = nextIsFinder ? "Switch to Owner" : "Switch to Finder";
+      });
+    }
     if (demoToken && demoUid) {
       startDemoSession(
         demoUid,
         demoToken,
         demoUid === "demo-owner" ? "owner@demo.local" : "finder@demo.local"
       );
+      if (demoFinderBtn) {
+        demoFinderBtn.textContent =
+          demoUid === "demo-finder" ? "Switch to Owner" : "Switch to Finder";
+      }
     } else if (userLabel) {
       userLabel.textContent = "Demo mode available (no Firebase key)";
     }
