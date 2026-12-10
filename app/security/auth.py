@@ -24,13 +24,15 @@ class TokenVerifier(Protocol):
 class FirebaseTokenVerifier:
     """Production verifier using firebase-admin SDK (non-blocking via threadpool)."""
 
-    def __init__(self) -> None:
+    def __init__(self, project_id: str | None = None, check_revoked: bool = True) -> None:
         import firebase_admin  # type: ignore[import-untyped]
         from firebase_admin import auth
 
         if not firebase_admin._apps:
-            firebase_admin.initialize_app()
+            options = {"projectId": project_id} if project_id else None
+            firebase_admin.initialize_app(options=options)
         self._auth = auth
+        self._check_revoked = check_revoked
 
     async def verify_id_token(self, token: str) -> AuthenticatedUser:
         if not token:
@@ -42,7 +44,7 @@ class FirebaseTokenVerifier:
             decoded = await asyncio.to_thread(
                 self._auth.verify_id_token,
                 token,
-                check_revoked=True,
+                check_revoked=self._check_revoked,
             )
         except Exception as exc:
             raise HTTPException(

@@ -75,7 +75,14 @@ def create_app() -> FastAPI:
     else:
         repo_impl = InMemoryRepository()  # type: ignore[assignment]
         storage_impl = InMemoryImageStorage()
-        verifier_impl = FakeTokenVerifier()
+        verifier_impl = (
+            FirebaseTokenVerifier(
+                project_id=settings.firebase_project_id,
+                check_revoked=False,
+            )
+            if settings.firebase_project_id
+            else FakeTokenVerifier()
+        )
         llm = FakeLLMClient()
         oidc_impl = FakeOIDCVerifier()
 
