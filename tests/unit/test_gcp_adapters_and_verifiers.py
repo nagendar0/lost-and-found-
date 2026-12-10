@@ -7,7 +7,12 @@ from fastapi import HTTPException
 
 from app.infra.cloud_tasks_queue import CloudTasksQueue
 from app.infra.storage import GCSImageStorage
-from app.security.auth import FirebaseTokenVerifier
+from app.security.auth import (
+    AuthenticatedUser,
+    DemoAwareTokenVerifier,
+    FakeTokenVerifier,
+    FirebaseTokenVerifier,
+)
 from app.security.oidc import GoogleOIDCVerifier
 
 
@@ -37,6 +42,12 @@ async def test_firebase_token_verifier_paths(monkeypatch: pytest.MonkeyPatch) ->
     with pytest.raises(HTTPException) as invalid:
         await verifier.verify_id_token("expired.jwt")
     assert invalid.value.status_code == 401
+
+    demo_aware = DemoAwareTokenVerifier(
+        verifier,
+        FakeTokenVerifier({"demo-owner-token": AuthenticatedUser(uid="demo-owner")}),
+    )
+    assert (await demo_aware.verify_id_token("demo-owner-token")).uid == "demo-owner"
 
 
 async def test_google_oidc_verifier_paths(monkeypatch: pytest.MonkeyPatch) -> None:

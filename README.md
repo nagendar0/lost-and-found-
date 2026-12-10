@@ -97,6 +97,7 @@ python -m venv .venv
 | Variable | Purpose |
 |---|---|
 | `APP_ENV` | `production` on Cloud Run (`development` locally) |
+| `DEMO_MODE` | Set `true` to enable pre-seeded demo data and Demo Owner/Finder switcher |
 | `GCP_PROJECT_ID` | Google Cloud project ID |
 | `GCP_REGION` | Cloud Run / Firestore / GCS region (e.g. `asia-south1`) |
 | `GEMINI_LOCATION` | Vertex AI Gemini location (e.g. `global`) |

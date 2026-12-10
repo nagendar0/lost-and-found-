@@ -28,14 +28,21 @@ from app.api.reports import router as reports_router
 from app.config import get_settings
 from app.infra.cloud_tasks_queue import CloudTasksQueue
 from app.infra.memory_repo import InMemoryRepository
+from app.infra.repository import Repository
 from app.infra.seed import seed_demo_data
-from app.infra.storage import GCSImageStorage, InMemoryImageStorage
-from app.infra.task_queue import InlineQueue
+from app.infra.storage import GCSImageStorage, ImageStorage, InMemoryImageStorage
+from app.infra.task_queue import InlineQueue, TaskQueue
 from app.logging_conf import configure_logging
-from app.security.auth import AuthenticatedUser, FakeTokenVerifier, FirebaseTokenVerifier
+from app.security.auth import (
+    AuthenticatedUser,
+    DemoAwareTokenVerifier,
+    FakeTokenVerifier,
+    FirebaseTokenVerifier,
+    TokenVerifier,
+)
 from app.security.headers import SecurityHeadersMiddleware
 from app.security.limiter import InMemoryRateLimiter
-from app.security.oidc import FakeOIDCVerifier, GoogleOIDCVerifier
+from app.security.oidc import FakeOIDCVerifier, GoogleOIDCVerifier, OIDCVerifier
 from app.web.router import router as web_router
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -80,7 +87,18 @@ def create_app() -> FastAPI:
         logger.exception("unhandled_exception path=%s", request.url.path)
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
+    repo_impl: Repository
+    storage_impl: ImageStorage
+    verifier_impl: TokenVerifier
     llm: LLMClient
+    oidc_impl: OIDCVerifier
+
+    demo_verifier = FakeTokenVerifier(
+        {
+            "demo-owner-token": AuthenticatedUser(uid="demo-owner", email="owner@demo.local"),
+            "demo-finder-token": AuthenticatedUser(uid="demo-finder", email="finder@demo.local"),
+        }
+    )
 
     if settings.app_env == "production" and settings.gcp_project_id:
         from google.cloud import firestore
@@ -88,38 +106,38 @@ def create_app() -> FastAPI:
         from app.infra.firestore_repo import FirestoreRepository
 
         repo_impl = FirestoreRepository(firestore.AsyncClient(project=settings.gcp_project_id))
-        storage_impl: InMemoryImageStorage | GCSImageStorage = (
+        storage_impl = (
             GCSImageStorage(settings.gcs_bucket) if settings.gcs_bucket else InMemoryImageStorage()
         )
-        verifier_impl: FakeTokenVerifier | FirebaseTokenVerifier = FirebaseTokenVerifier()
+        fb_verifier = FirebaseTokenVerifier()
+        verifier_impl = (
+            DemoAwareTokenVerifier(fb_verifier, demo_verifier)
+            if settings.demo_mode
+            else fb_verifier
+        )
         llm = GeminiClient(
             project_id=settings.gcp_project_id,
             location=settings.gemini_location,
             model=settings.gemini_model,
             embedding_model=settings.gemini_embedding_model,
         )
-        oidc_impl: FakeOIDCVerifier | GoogleOIDCVerifier = GoogleOIDCVerifier(
+        oidc_impl = GoogleOIDCVerifier(
             audience=settings.service_url,
             expected_email=settings.tasks_invoker_sa,
         )
     else:
-        repo_impl = InMemoryRepository()  # type: ignore[assignment]
+        repo_impl = InMemoryRepository()
         storage_impl = InMemoryImageStorage()
-        fake_verifier = FakeTokenVerifier(
-            {
-                "demo-owner-token": AuthenticatedUser(uid="demo-owner", email="owner@demo.local"),
-                "demo-finder-token": AuthenticatedUser(
-                    uid="demo-finder", email="finder@demo.local"
-                ),
-            }
-        )
         verifier_impl = (
-            FirebaseTokenVerifier(
-                project_id=settings.firebase_project_id,
-                check_revoked=False,
+            DemoAwareTokenVerifier(
+                FirebaseTokenVerifier(
+                    project_id=settings.firebase_project_id,
+                    check_revoked=False,
+                ),
+                demo_verifier,
             )
             if settings.firebase_project_id
-            else fake_verifier
+            else demo_verifier
         )
         llm = FakeLLMClient()
         oidc_impl = FakeOIDCVerifier()
@@ -131,6 +149,7 @@ def create_app() -> FastAPI:
     verifier_agent = VerifierAgent(llm=llm, repo=repo_impl)
     recovery_coordinator = RecoveryCoordinator(repo=repo_impl, notifier=notifier)
 
+    task_queue: TaskQueue
     if (
         settings.app_env == "production"
         and settings.gcp_project_id
@@ -138,7 +157,7 @@ def create_app() -> FastAPI:
         and settings.service_url
         and settings.tasks_invoker_sa
     ):
-        task_queue: InlineQueue | CloudTasksQueue = CloudTasksQueue(
+        task_queue = CloudTasksQueue(
             project_id=settings.gcp_project_id,
             location=settings.tasks_location,
             queue_name=settings.tasks_queue,

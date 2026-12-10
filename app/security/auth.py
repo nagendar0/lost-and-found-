@@ -79,3 +79,16 @@ class FakeTokenVerifier:
                 detail="Invalid or expired authentication token",
             )
         return user
+
+
+class DemoAwareTokenVerifier:
+    """Allows explicit demo tokens alongside Firebase ID token verification."""
+
+    def __init__(self, primary: TokenVerifier, demo: FakeTokenVerifier) -> None:
+        self._primary = primary
+        self._demo = demo
+
+    async def verify_id_token(self, token: str) -> AuthenticatedUser:
+        if token in self._demo._tokens:
+            return await self._demo.verify_id_token(token)
+        return await self._primary.verify_id_token(token)
