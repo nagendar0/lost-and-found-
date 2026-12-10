@@ -74,6 +74,23 @@ function updateAuthUI(user) {
   authListeners.forEach((cb) => cb(user));
 }
 
+let demoToken = sessionStorage.getItem("lf_demo_token");
+let demoUid = sessionStorage.getItem("lf_demo_uid");
+
+function startDemoSession(uid, token, email) {
+  sessionStorage.setItem("lf_demo_token", token);
+  sessionStorage.setItem("lf_demo_uid", uid);
+  demoToken = token;
+  demoUid = uid;
+  updateAuthUI({
+    uid,
+    email,
+    displayName: uid === "demo-owner" ? "Demo Owner" : "Demo Finder",
+    photoURL: null,
+    getIdToken: async () => token,
+  });
+}
+
 export function onAuthReady(callback) {
   authListeners.add(callback);
   if (currentUser !== null) callback(currentUser);
@@ -84,6 +101,7 @@ export function getCurrentUid() {
 }
 
 export async function getFreshToken() {
+  if (demoToken) return demoToken;
   if (!currentUser) throw new Error("User is not signed in.");
   return currentUser.getIdToken();
 }
@@ -108,7 +126,30 @@ let signInWithPopupFn = null;
 
 async function initFirebase() {
   if (!firebaseConfig.apiKey) {
-    if (userLabel) userLabel.textContent = "Firebase config not set";
+    if (demoToken && demoUid) {
+      startDemoSession(
+        demoUid,
+        demoToken,
+        demoUid === "demo-owner" ? "owner@demo.local" : "finder@demo.local"
+      );
+    } else if (userLabel) {
+      userLabel.textContent = "Demo mode available (no Firebase key)";
+    }
+    document.querySelectorAll(".js-signin-trigger").forEach((btn) => {
+      btn.textContent = "Try Demo (Owner)";
+      btn.addEventListener("click", () =>
+        startDemoSession("demo-owner", "demo-owner-token", "owner@demo.local")
+      );
+    });
+    if (signOutBtn) {
+      signOutBtn.addEventListener("click", () => {
+        sessionStorage.removeItem("lf_demo_token");
+        sessionStorage.removeItem("lf_demo_uid");
+        demoToken = null;
+        demoUid = null;
+        updateAuthUI(null);
+      });
+    }
     return;
   }
 
