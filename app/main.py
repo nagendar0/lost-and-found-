@@ -179,7 +179,8 @@ def create_app() -> FastAPI:
     application.state.task_queue = task_queue
     application.state.oidc_verifier = oidc_impl
 
-    application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    if STATIC_DIR.exists():
+        application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
     application.include_router(health_router)
     application.include_router(reports_router)
