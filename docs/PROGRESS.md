@@ -96,6 +96,26 @@ Weakest parameter: Accessibility (no interactive UI pages yet) -> building Match
 Decision: PASS -> proceeding to Phase 5
 ```
 
+---
+
+## Phase 5 — Matcher Agent
+
+```
+=== GATE REPORT: Phase 5 — Matcher Agent ===
+Checks:
+  [PASS] ruff check .
+  [PASS] ruff format --check . (50 files already formatted)
+  [PASS] mypy app (Success: no issues found in 33 source files)
+  [PASS] bandit -r app (0 issues across 1752 LOC)
+  [PASS] pytest -q (39 passed, 1 skipped [Firestore emulator]; overall coverage 94%, matcher.py 93%)
+  [PASS] 8 golden matcher pairs, Stage 2 <= 3 cap, and concurrent duplicate-safety tests
+Scores (0-10, honest, with 1-line evidence each):
+  Code Quality: 9 | Security: 9 | Efficiency: 9 | Testing: 9 | Accessibility: 7 | Alignment: 9 | Google Services: 9
+Weakest parameter: Accessibility (no interactive UI pages yet) -> building VerifierAgent in Phase 6, Orchestrator in Phase 7, and accessible UI in Phase 8
+Decision: PASS -> proceeding to Phase 6
+```
+
+
 
 
 

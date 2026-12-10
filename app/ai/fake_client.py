@@ -92,6 +92,7 @@ class FakeLLMClient:
             score += 0.25
             reasons.append(f"Shared colors: {', '.join(sorted(common_colors))}")
         elif lost_profile.colors and found_profile.colors:
+            score -= 0.30
             conflicts.append("Color mismatch")
 
         if lost_profile.brand and found_profile.brand:
@@ -99,6 +100,7 @@ class FakeLLMClient:
                 score += 0.20
                 reasons.append(f"Matching brand: {lost_profile.brand}")
             else:
+                score -= 0.35
                 conflicts.append("Brand mismatch")
 
         prob = max(0.0, min(1.0, score))
