@@ -11,7 +11,7 @@ CSP_POLICY = "; ".join(
         "style-src 'self'",
         "img-src 'self' data: blob:",
         "font-src 'self'",
-        "connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com",
+        "connect-src 'self' https://*.googleapis.com https://apis.google.com https://*.firebaseapp.com",
         "frame-src https://*.firebaseapp.com https://accounts.google.com",
         "object-src 'none'",
         "base-uri 'self'",

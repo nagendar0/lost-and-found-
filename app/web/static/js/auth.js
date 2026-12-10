@@ -54,32 +54,44 @@ async function initFirebase() {
     return;
   }
 
-  const { initializeApp } = await import(
-    "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"
-  );
-  const {
-    getAuth,
-    GoogleAuthProvider,
-    onAuthStateChanged,
-    signInWithPopup,
-    signOut,
-  } = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
+  try {
+    const { initializeApp } = await import(
+      "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"
+    );
+    const {
+      getAuth,
+      GoogleAuthProvider,
+      onAuthStateChanged,
+      signInWithPopup,
+      signOut,
+    } = await import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js");
 
-  const app = initializeApp(firebaseConfig);
-  authInstance = getAuth(app);
-  const provider = new GoogleAuthProvider();
+    const app = initializeApp(firebaseConfig);
+    authInstance = getAuth(app);
+    const provider = new GoogleAuthProvider();
 
-  onAuthStateChanged(authInstance, (user) => updateAuthUI(user));
+    onAuthStateChanged(authInstance, (user) => updateAuthUI(user));
 
-  if (signInBtn) {
-    signInBtn.addEventListener("click", async () => {
-      await signInWithPopup(authInstance, provider);
-    });
-  }
-  if (signOutBtn) {
-    signOutBtn.addEventListener("click", async () => {
-      await signOut(authInstance);
-    });
+    if (signInBtn) {
+      signInBtn.addEventListener("click", async () => {
+        try {
+          await signInWithPopup(authInstance, provider);
+        } catch (err) {
+          if (userLabel) userLabel.textContent = `Sign-in error: ${err.code || err.message}`;
+        }
+      });
+    }
+    if (signOutBtn) {
+      signOutBtn.addEventListener("click", async () => {
+        try {
+          await signOut(authInstance);
+        } catch (err) {
+          if (userLabel) userLabel.textContent = `Sign-out error: ${err.code || err.message}`;
+        }
+      });
+    }
+  } catch (err) {
+    if (userLabel) userLabel.textContent = `Auth init error: ${err.message}`;
   }
 }
 
