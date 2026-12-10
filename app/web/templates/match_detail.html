@@ -6,9 +6,10 @@
 <h1>Match Verification &amp; Recovery</h1>
 <p class="lead">Review the match score breakdown, complete ownership verification, and coordinate safe handover.</p>
 
-<section class="notice-panel signed-out-only" aria-live="polite">
+<section class="auth-gate signed-out-only" aria-live="polite">
   <h2>Sign in required</h2>
   <p>Please sign in with Google to view this match.</p>
+  <button class="btn btn-primary js-signin-trigger" type="button">Sign in with Google</button>
 </section>
 
 <div id="match-root" class="requires-auth hidden" data-match-id="{{ match_id }}">

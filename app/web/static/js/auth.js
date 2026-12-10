@@ -2,18 +2,53 @@ const metaEl = document.querySelector('meta[name="firebase-config"]');
 const firebaseConfig = metaEl ? JSON.parse(metaEl.getAttribute("content") || "{}") : {};
 
 const userLabel = document.getElementById("auth-user-label");
+const profileChip = document.getElementById("auth-profile-chip");
+const avatarImg = document.getElementById("auth-avatar-img");
+const avatarFallback = document.getElementById("auth-avatar-fallback");
+const profileName = document.getElementById("auth-profile-name");
 const signInBtn = document.getElementById("auth-signin-btn");
 const signOutBtn = document.getElementById("auth-signout-btn");
 
 let currentUser = null;
 let authInstance = null;
+let authProvider = null;
 const authListeners = new Set();
+
+function updateProfileChip(user) {
+  if (!profileChip) return;
+  if (!user) {
+    profileChip.classList.add("hidden");
+    return;
+  }
+  const label = user.displayName || user.email || "User";
+  if (profileName) profileName.textContent = label;
+
+  if (user.photoURL && avatarImg) {
+    avatarImg.src = user.photoURL;
+    avatarImg.alt = `${label} profile picture`;
+    avatarImg.classList.remove("hidden");
+    if (avatarFallback) avatarFallback.classList.add("hidden");
+  } else if (avatarFallback) {
+    avatarFallback.textContent = label.charAt(0).toUpperCase();
+    avatarFallback.classList.remove("hidden");
+    if (avatarImg) avatarImg.classList.add("hidden");
+  }
+  profileChip.classList.remove("hidden");
+}
 
 function updateAuthUI(user) {
   currentUser = user;
+  const pageId = document.body ? document.body.dataset.page : "";
+  if (user && pageId === "landing") {
+    window.location.replace("/dashboard");
+    return;
+  }
+
   if (userLabel) {
     userLabel.textContent = user ? `Signed in: ${user.email || user.uid}` : "Signed out";
   }
+  updateProfileChip(user);
+
   if (signInBtn) signInBtn.classList.toggle("hidden", Boolean(user));
   if (signOutBtn) signOutBtn.classList.toggle("hidden", !user);
 
@@ -48,6 +83,17 @@ export async function apiFetch(url, options = {}) {
   return fetch(url, { ...options, headers });
 }
 
+async function triggerSignIn() {
+  if (!authInstance || !authProvider) return;
+  try {
+    await signInWithPopupFn(authInstance, authProvider);
+  } catch (err) {
+    if (userLabel) userLabel.textContent = `Sign-in error: ${err.code || err.message}`;
+  }
+}
+
+let signInWithPopupFn = null;
+
 async function initFirebase() {
   if (!firebaseConfig.apiKey) {
     if (userLabel) userLabel.textContent = "Firebase config not set";
@@ -68,19 +114,15 @@ async function initFirebase() {
 
     const app = initializeApp(firebaseConfig);
     authInstance = getAuth(app);
-    const provider = new GoogleAuthProvider();
+    authProvider = new GoogleAuthProvider();
+    signInWithPopupFn = signInWithPopup;
 
     onAuthStateChanged(authInstance, (user) => updateAuthUI(user));
 
-    if (signInBtn) {
-      signInBtn.addEventListener("click", async () => {
-        try {
-          await signInWithPopup(authInstance, provider);
-        } catch (err) {
-          if (userLabel) userLabel.textContent = `Sign-in error: ${err.code || err.message}`;
-        }
-      });
-    }
+    document.querySelectorAll(".js-signin-trigger").forEach((btn) => {
+      btn.addEventListener("click", triggerSignIn);
+    });
+
     if (signOutBtn) {
       signOutBtn.addEventListener("click", async () => {
         try {

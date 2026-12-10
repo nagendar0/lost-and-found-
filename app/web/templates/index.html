@@ -1,37 +1,124 @@
 {% extends "base.html" %}
 
-{% block title %}Lost &amp; Found Detective — AI-Powered Item Recovery{% endblock %}
+{% block page_id %}landing{% endblock %}
+{% block title %}Lost &amp; Found Detective — Autonomous Item Recovery{% endblock %}
 
 {% block content %}
-<section class="hero" aria-labelledby="hero-heading">
-  <p class="eyebrow">Autonomous Recovery Workflow</p>
-  <h1 id="hero-heading">Reunite lost items with their rightful owners.</h1>
-  <p class="lead">
-    Report a lost or found item with photos, location, and time. Our AI pipeline matches
-    candidates across visual details, verifies ownership through private questions, and
-    coordinates safe recovery.
-  </p>
-  <div class="hero-actions">
-    <a class="btn btn-primary" href="/report/new">Report Lost or Found Item</a>
-    <a class="btn btn-secondary" href="/dashboard">Open Dashboard</a>
+<section class="hero-split" aria-labelledby="hero-heading">
+  <div class="hero-copy">
+    <p class="eyebrow">AI-Powered Recovery Workflow</p>
+    <h1 id="hero-heading">Recover lost items with verified ownership.</h1>
+    <p class="lead">
+      Report a lost or found item with photos, location, and time. Autonomous agents match
+      candidates visually, verify ownership via private questions, and coordinate safe handover.
+    </p>
+    <div class="hero-actions">
+      <button class="btn btn-primary js-signin-trigger" type="button">Sign in with Google to Start</button>
+      <a class="btn btn-secondary" href="#pipeline-details">Inspect Pipeline</a>
+    </div>
+    <p class="hero-note">Signed-in users go straight to their Dashboard automatically.</p>
+  </div>
+
+  <aside class="case-schematic" aria-label="Autonomous workflow summary">
+    <div class="schematic-header">
+      <span class="mono-tag">WORKFLOW // 05 AGENTS</span>
+      <span class="badge badge-accent">End-to-End</span>
+    </div>
+    <ol class="schematic-list">
+      <li>
+        <span class="step-idx">01</span>
+        <div>
+          <strong>Intake &amp; Privacy Guard</strong>
+          <p>Strips EXIF GPS, resizes to 1024px, extracts visual profile &amp; vector embedding.</p>
+        </div>
+      </li>
+      <li>
+        <span class="step-idx">02</span>
+        <div>
+          <strong>Two-Stage Matcher</strong>
+          <p>Filters by time, 25 km radius, &amp; cosine similarity, then compares top 3 with Gemini Vision.</p>
+        </div>
+      </li>
+      <li>
+        <span class="step-idx">03</span>
+        <div>
+          <strong>3-Question Verifier</strong>
+          <p>Generates private-detail questions; locks after 3 failed attempts; blocks prompt injection.</p>
+        </div>
+      </li>
+      <li>
+        <span class="step-idx">04</span>
+        <div>
+          <strong>Handover &amp; Closure</strong>
+          <p>Unlocks photos only after verification, coordinates place/time, and closes both reports.</p>
+        </div>
+      </li>
+    </ol>
+  </aside>
+</section>
+
+<section id="pipeline-details" class="editorial-section" aria-labelledby="agents-heading">
+  <div class="section-head">
+    <p class="eyebrow">System Architecture</p>
+    <h2 id="agents-heading">Five specialized agents, one auditable trail</h2>
+  </div>
+  <div class="index-grid">
+    <article class="index-row">
+      <span class="step-idx">01</span>
+      <div>
+        <h3>Intake Agent</h3>
+        <p>Analyzes uploaded photos and descriptions into a structured profile and embedding, flagging sensitive IDs or faces.</p>
+      </div>
+    </article>
+    <article class="index-row">
+      <span class="step-idx">02</span>
+      <div>
+        <h3>Matcher Agent</h3>
+        <p>Scores candidate pairs across semantic embeddings, attributes, haversine distance, and time plausibility before vision comparison.</p>
+      </div>
+    </article>
+    <article class="index-row">
+      <span class="step-idx">03</span>
+      <div>
+        <h3>Verifier Agent</h3>
+        <p>Creates 3 ownership questions from the finder's hidden details and judges owner answers in a separate schema-locked call.</p>
+      </div>
+    </article>
+    <article class="index-row">
+      <span class="step-idx">04</span>
+      <div>
+        <h3>Notifier Agent</h3>
+        <p>Delivers idempotent in-app notifications for proposed matches, verification verdicts, handover updates, and recovery.</p>
+      </div>
+    </article>
+    <article class="index-row">
+      <span class="step-idx">05</span>
+      <div>
+        <h3>Recovery Coordinator</h3>
+        <p>Enforces the recovery state machine from proposed handover through confirmation and final closure of both reports.</p>
+      </div>
+    </article>
   </div>
 </section>
 
-<section class="steps-section" aria-labelledby="how-it-works">
-  <h2 id="how-it-works">How the agentic pipeline works</h2>
-  <ol class="steps-list">
-    <li>
-      <strong>1. Multimodal Intake</strong>
-      <p>Extracts visual attributes, color, brand, and embeddings while protecting sensitive details.</p>
-    </li>
-    <li>
-      <strong>2. Two-Stage Matching</strong>
-      <p>Filters by time, distance, and embeddings, then compares top candidates with Gemini Vision.</p>
-    </li>
-    <li>
-      <strong>3. Ownership Verification &amp; Handover</strong>
-      <p>Generates 3 private verification questions before unlocking photos and coordinating handover.</p>
-    </li>
-  </ol>
+<section class="editorial-section" aria-labelledby="security-heading">
+  <div class="section-head">
+    <p class="eyebrow">Privacy &amp; Safety</p>
+    <h2 id="security-heading">Built to protect finders and rightful owners</h2>
+  </div>
+  <div class="guarantees-grid">
+    <div class="guarantee-item">
+      <h3>Private Details Sealed</h3>
+      <p>Finder secrets and verification answer keys stay server-side and are never returned to public or owner endpoints.</p>
+    </div>
+    <div class="guarantee-item">
+      <h3>Photos Locked Until Verified</h3>
+      <p>Found item photos remain hidden behind authorized streaming until the owner passes 2 of 3 verification questions.</p>
+    </div>
+    <div class="guarantee-item">
+      <h3>EXIF GPS Stripped</h3>
+      <p>Every uploaded photo is MIME-sniffed, stripped of camera/GPS metadata, and re-encoded before private storage.</p>
+    </div>
+  </div>
 </section>
 {% endblock %}

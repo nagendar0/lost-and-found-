@@ -7,23 +7,31 @@
   <title>{% block title %}Lost &amp; Found Detective{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body>
+<body data-page="{% block page_id %}app{% endblock %}">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/">Lost &amp; Found Detective</a>
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">LF</span>
+        <span>Lost &amp; Found Detective</span>
+      </a>
       <nav aria-label="Primary navigation">
         <ul class="nav-list">
-          <li><a href="/">Home</a></li>
+          <li><a href="/">Overview</a></li>
           <li><a href="/report/new">Report Item</a></li>
           <li><a href="/dashboard">Dashboard</a></li>
           <li><a href="/notifications">Notifications</a></li>
         </ul>
       </nav>
       <div class="auth-controls">
-        <span id="auth-user-label" class="auth-status" aria-live="polite">Signed out</span>
-        <button id="auth-signin-btn" class="btn btn-secondary" type="button">Sign in with Google</button>
+        <span id="auth-user-label" class="sr-only" aria-live="polite">Signed out</span>
+        <div id="auth-profile-chip" class="profile-chip hidden">
+          <img id="auth-avatar-img" class="avatar-img hidden" src="" alt="Your Google profile picture" referrerpolicy="no-referrer">
+          <span id="auth-avatar-fallback" class="avatar-fallback" aria-hidden="true">U</span>
+          <span id="auth-profile-name" class="profile-name"></span>
+        </div>
+        <button id="auth-signin-btn" class="btn btn-primary js-signin-trigger" type="button">Sign in with Google</button>
         <button id="auth-signout-btn" class="btn btn-secondary hidden" type="button">Sign out</button>
       </div>
     </div>
@@ -34,8 +42,9 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <p>Lost &amp; Found Detective &middot; Powered by Google Cloud Run, Firestore, Cloud Tasks &amp; Vertex AI Gemini</p>
+    <div class="container footer-inner">
+      <p>Lost &amp; Found Detective &middot; Autonomous Item Recovery</p>
+      <p class="footer-meta">Cloud Run &middot; Firestore &middot; Cloud Storage &middot; Cloud Tasks &middot; Vertex AI Gemini</p>
     </div>
   </footer>
 

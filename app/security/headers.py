@@ -9,7 +9,7 @@ CSP_POLICY = "; ".join(
         "default-src 'self'",
         "script-src 'self' https://www.gstatic.com https://apis.google.com",
         "style-src 'self'",
-        "img-src 'self' data: blob:",
+        "img-src 'self' data: blob: https://*.googleusercontent.com",
         "font-src 'self'",
         "connect-src 'self' https://*.googleapis.com https://apis.google.com https://*.firebaseapp.com",
         "frame-src https://*.firebaseapp.com https://accounts.google.com",

@@ -15,7 +15,7 @@ async def test_landing_page_renders_and_has_security_headers(client: AsyncClient
     response = await client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    assert "Reunite lost items with their rightful owners." in response.text
+    assert "Recover lost items with verified ownership." in response.text
 
     assert response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"

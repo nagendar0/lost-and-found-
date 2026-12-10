@@ -6,9 +6,10 @@
 <h1>Report a Lost or Found Item</h1>
 <p class="lead">Provide clear details and optional photos. Our autonomous agents will profile and match your item.</p>
 
-<section id="signed-out-banner" class="notice-panel signed-out-only" aria-live="polite">
+<section id="signed-out-banner" class="auth-gate signed-out-only" aria-live="polite">
   <h2>Sign in required</h2>
-  <p>Please sign in with Google in the header to submit a lost or found report.</p>
+  <p>Please sign in with Google to submit a lost or found report.</p>
+  <button class="btn btn-primary js-signin-trigger" type="button">Sign in with Google</button>
 </section>
 
 <form id="report-form" class="form-card requires-auth hidden" novalidate>

@@ -6,9 +6,10 @@
 <h1>Notifications</h1>
 <p class="lead">Updates on proposed matches, verification verdicts, and handover milestones.</p>
 
-<section class="notice-panel signed-out-only" aria-live="polite">
+<section class="auth-gate signed-out-only" aria-live="polite">
   <h2>Sign in required</h2>
   <p>Please sign in with Google to view your notifications.</p>
+  <button class="btn btn-primary js-signin-trigger" type="button">Sign in with Google</button>
 </section>
 
 <div id="notifications-root" class="requires-auth hidden">
