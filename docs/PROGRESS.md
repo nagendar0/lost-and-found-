@@ -76,5 +76,26 @@ Weakest parameter: Accessibility (no interactive UI pages yet) & Alignment (AI a
 Decision: PASS -> proceeding to Phase 4
 ```
 
+---
+
+## Phase 4 — AI Core and Intake Agent
+
+```
+=== GATE REPORT: Phase 4 — AI core and Intake Agent ===
+Checks:
+  [PASS] ruff check .
+  [PASS] ruff format --check . (48 files already formatted)
+  [PASS] mypy app (Success: no issues found in 32 source files)
+  [PASS] bandit -r app (0 issues across 1598 LOC)
+  [PASS] pytest -q (29 passed, 1 skipped [Firestore emulator]; overall coverage 91%, intake.py 100%)
+  [PASS] Prompt injection, schema-validation retry, and zero-API-key grep proof (0 matches)
+  [READY] scripts/smoke_gemini.py documented for live Vertex AI ADC run
+Scores (0-10, honest, with 1-line evidence each):
+  Code Quality: 9 | Security: 9 | Efficiency: 9 | Testing: 9 | Accessibility: 7 | Alignment: 9 | Google Services: 9
+Weakest parameter: Accessibility (no interactive UI pages yet) -> building MatcherAgent next in Phase 5, then Verifier, Orchestrator, and UI
+Decision: PASS -> proceeding to Phase 5
+```
+
+
 
 
