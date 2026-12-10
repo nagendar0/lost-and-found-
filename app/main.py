@@ -1,9 +1,14 @@
 """FastAPI application factory."""
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.agents.intake import IntakeAgent
@@ -23,10 +28,11 @@ from app.api.reports import router as reports_router
 from app.config import get_settings
 from app.infra.cloud_tasks_queue import CloudTasksQueue
 from app.infra.memory_repo import InMemoryRepository
+from app.infra.seed import seed_demo_data
 from app.infra.storage import GCSImageStorage, InMemoryImageStorage
 from app.infra.task_queue import InlineQueue
 from app.logging_conf import configure_logging
-from app.security.auth import FakeTokenVerifier, FirebaseTokenVerifier
+from app.security.auth import AuthenticatedUser, FakeTokenVerifier, FirebaseTokenVerifier
 from app.security.headers import SecurityHeadersMiddleware
 from app.security.limiter import InMemoryRateLimiter
 from app.security.oidc import FakeOIDCVerifier, GoogleOIDCVerifier
@@ -40,15 +46,39 @@ def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
     configure_logging(settings.log_level)
+    logger = logging.getLogger(__name__)
+
+    @asynccontextmanager
+    async def lifespan(app_inst: FastAPI) -> AsyncIterator[None]:
+        if settings.app_env != "production":
+            await seed_demo_data(app_inst.state.repo)
+        yield
 
     application = FastAPI(
         title=settings.app_name,
         docs_url="/docs" if settings.app_env == "development" else None,
         redoc_url=None,
+        lifespan=lifespan,
     )
 
+    allowed_origins = ["http://localhost:8080", "http://127.0.0.1:8080"]
+    if settings.service_url:
+        allowed_origins.append(settings.service_url.rstrip("/"))
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
     application.add_middleware(GZipMiddleware, minimum_size=500)
     application.add_middleware(SecurityHeadersMiddleware)
+
+    @application.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("unhandled_exception path=%s", request.url.path)
+        return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
     llm: LLMClient
 
@@ -75,13 +105,21 @@ def create_app() -> FastAPI:
     else:
         repo_impl = InMemoryRepository()  # type: ignore[assignment]
         storage_impl = InMemoryImageStorage()
+        fake_verifier = FakeTokenVerifier(
+            {
+                "demo-owner-token": AuthenticatedUser(uid="demo-owner", email="owner@demo.local"),
+                "demo-finder-token": AuthenticatedUser(
+                    uid="demo-finder", email="finder@demo.local"
+                ),
+            }
+        )
         verifier_impl = (
             FirebaseTokenVerifier(
                 project_id=settings.firebase_project_id,
                 check_revoked=False,
             )
             if settings.firebase_project_id
-            else FakeTokenVerifier()
+            else fake_verifier
         )
         llm = FakeLLMClient()
         oidc_impl = FakeOIDCVerifier()

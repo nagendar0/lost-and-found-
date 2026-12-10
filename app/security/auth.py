@@ -25,7 +25,7 @@ class FirebaseTokenVerifier:
     """Production verifier using firebase-admin SDK (non-blocking via threadpool)."""
 
     def __init__(self, project_id: str | None = None, check_revoked: bool = True) -> None:
-        import firebase_admin  # type: ignore[import-untyped]
+        import firebase_admin
         from firebase_admin import auth
 
         if not firebase_admin._apps:

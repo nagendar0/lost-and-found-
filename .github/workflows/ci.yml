@@ -27,5 +27,7 @@ jobs:
         run: mypy app
       - name: Bandit security check
         run: bandit -r app
+      - name: Pip-audit dependency check
+        run: pip-audit
       - name: Pytest with coverage
         run: pytest -q

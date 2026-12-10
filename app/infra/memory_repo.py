@@ -43,14 +43,16 @@ class InMemoryRepository:
         status: ReportStatus,
         min_event_time: datetime,
         max_event_time: datetime,
+        limit: int = 100,
     ) -> list[Report]:
-        return [
+        matches = [
             r.model_copy(deep=True)
             for r in self._reports.values()
             if r.type == report_type
             and r.status == status
             and min_event_time <= r.event_time <= max_event_time
         ]
+        return matches[:limit]
 
     async def create_match_if_absent(self, match: Match) -> bool:
         if match.id in self._matches:

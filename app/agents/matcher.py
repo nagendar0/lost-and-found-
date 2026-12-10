@@ -1,9 +1,11 @@
 """Matcher Agent: two-stage candidate filtering, scoring, and deterministic match creation."""
 
+import asyncio
 from dataclasses import dataclass
 from datetime import timedelta
 
 from app.ai.llm_client import LLMClient
+from app.ai.schemas import ComparisonResult
 from app.domain.enums import ItemCategory, MatchStatus, ReportStatus, ReportType
 from app.domain.geo import haversine_km
 from app.domain.models import Match, Report, ScoreBreakdown
@@ -53,12 +55,28 @@ class MatcherAgent:
         self._cfg = config or MatcherConfig()
 
     async def _load_images(self, paths: list[str]) -> list[bytes]:
-        blobs: list[bytes] = []
-        for path in paths:
-            data = await self._storage.download_image(path)
-            if data is not None:
-                blobs.append(data)
-        return blobs
+        if not paths:
+            return []
+        results = await asyncio.gather(*(self._storage.download_image(p) for p in paths))
+        return [data for data in results if data is not None]
+
+    async def _compare_candidate(
+        self,
+        lost_rep: Report,
+        found_rep: Report,
+    ) -> ComparisonResult | None:
+        if lost_rep.profile is None or found_rep.profile is None:
+            return None
+        lost_imgs, found_imgs = await asyncio.gather(
+            self._load_images(lost_rep.image_paths),
+            self._load_images(found_rep.image_paths),
+        )
+        return await self._llm.compare_items(
+            lost_profile=lost_rep.profile,
+            found_profile=found_rep.profile,
+            lost_images=lost_imgs,
+            found_images=found_imgs,
+        )
 
     async def run(self, report: Report) -> list[Match]:
         """Find, score, vision-compare top candidates, and persist proposed matches."""
@@ -123,22 +141,23 @@ class MatcherAgent:
         scored_candidates.sort(key=lambda item: item[0], reverse=True)
         top_candidates = scored_candidates[: self._cfg.top_k_stage2]
 
-        created_matches: list[Match] = []
+        pairs: list[tuple[float, Report, Report, float, float, float, float]] = []
         for stage1, cand, emb_sim, attr_sim, geo_sim, time_sim in top_candidates:
             lost_rep, found_rep = (
                 (report, cand) if report.type == ReportType.LOST else (cand, report)
             )
-            if lost_rep.profile is None or found_rep.profile is None:
-                continue
+            pairs.append((stage1, lost_rep, found_rep, emb_sim, attr_sim, geo_sim, time_sim))
 
-            lost_imgs = await self._load_images(lost_rep.image_paths)
-            found_imgs = await self._load_images(found_rep.image_paths)
-            comparison = await self._llm.compare_items(
-                lost_profile=lost_rep.profile,
-                found_profile=found_rep.profile,
-                lost_images=lost_imgs,
-                found_images=found_imgs,
-            )
+        comparisons = await asyncio.gather(
+            *(self._compare_candidate(lost_rep, found_rep) for _, lost_rep, found_rep, *_ in pairs)
+        )
+
+        created_matches: list[Match] = []
+        for (stage1, lost_rep, found_rep, emb_sim, attr_sim, geo_sim, time_sim), comparison in zip(
+            pairs, comparisons, strict=True
+        ):
+            if comparison is None:
+                continue
 
             final_score = max(
                 0.0,

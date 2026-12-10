@@ -48,6 +48,7 @@ class FirestoreRepository:
         status: ReportStatus,
         min_event_time: datetime,
         max_event_time: datetime,
+        limit: int = 100,
     ) -> list[Report]:
         query = (
             self._db.collection("reports")
@@ -55,6 +56,7 @@ class FirestoreRepository:
             .where(filter=FieldFilter("status", "==", status.value))
             .where(filter=FieldFilter("event_time", ">=", min_event_time.isoformat()))
             .where(filter=FieldFilter("event_time", "<=", max_event_time.isoformat()))
+            .limit(limit)
         )
         return [Report.model_validate(doc.to_dict()) async for doc in query.stream()]
 

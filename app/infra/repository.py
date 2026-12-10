@@ -29,6 +29,7 @@ class Repository(Protocol):
         status: ReportStatus,
         min_event_time: datetime,
         max_event_time: datetime,
+        limit: int = 100,
     ) -> list[Report]: ...
 
     async def create_match_if_absent(self, match: Match) -> bool: ...

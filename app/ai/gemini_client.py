@@ -16,6 +16,7 @@ from app.domain.models import ItemProfile
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 TModel = TypeVar("TModel", bound=BaseModel)
+TResult = TypeVar("TResult")
 
 
 class AIClientError(RuntimeError):
@@ -49,8 +50,8 @@ class GeminiClient:
 
     async def _run_with_retries(
         self,
-        operation: Callable[[], Awaitable[TModel]],
-    ) -> TModel:
+        operation: Callable[[], Awaitable[TResult]],
+    ) -> TResult:
         last_exc: Exception | None = None
         for attempt in range(self._max_retries):
             try:
@@ -120,17 +121,7 @@ class GeminiClient:
                 raise ValueError("Empty embedding response from Gemini")
             return list(resp.embeddings[0].values)
 
-        last_exc: Exception | None = None
-        for attempt in range(self._max_retries):
-            try:
-                return await asyncio.wait_for(_call(), timeout=self._timeout)
-            except (TimeoutError, ValueError, RuntimeError) as exc:
-                last_exc = exc
-                if attempt < self._max_retries - 1:
-                    await asyncio.sleep(self._base_backoff * (2**attempt))
-        raise AIClientError(
-            f"Embedding call failed after {self._max_retries} attempts"
-        ) from last_exc
+        return await self._run_with_retries(_call)
 
     async def compare_items(
         self,
